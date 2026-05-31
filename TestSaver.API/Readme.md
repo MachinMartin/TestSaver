@@ -10,37 +10,25 @@ Permite registrar ejecuciones de tests (nombre, suite, estado, duración, etc.) 
 ## 🚀 Cómo correr el proyecto
 
 ### Requisitos
-
 - .NET 8 SDK
-- Visual Studio o VS Code
+- Visual Studio 2022 o superior
 
-### Pasos
+### Ejecutar la API
 
-#### Ejecutar la API
+1. Abrir `TestSaver.API.slnx` en Visual Studio
+2. Verificar que el proyecto de inicio sea `TestSaver.API`
+3. Ejecutar con F5
+4. Acceder a Swagger en `https://localhost:<puerto>/swagger`
 
-1. Abrir la carpeta 'TestSaver' en Visual Studio
+### Correr los tests
 
-2. Seleccionar la opción 'Cambiar entre soolcuioones y vistas disponibles'
-
-3. Seleccionar TestSaver.API.slnx
-
-4. Verificar que el proyecto de inicio sea TestSaver.API y ejecutar la solución
-
-5. Acceder a Swagger:
-
-```
-https://localhost:<puerto>/swagger
+1. Desde la terminal:
+```bash
+cd TestSaver.Test
+dotnet test
 ```
 
-#### Visualizar las pruebas automatizadas
-
-1. Abrir Visual Studio
-
-2. Seleccionar en el menú de VS 'Prueba'
-
-3. Seleccionar 'Explorador de Pruebas'
-
----
+2. O desde Visual Studio: menú `Prueba` → `Explorador de Pruebas`
 
 ## 📡 Endpoints
 
