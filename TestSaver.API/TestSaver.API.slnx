@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Elementos de la solución/">
+    <File Path="Readme.md" />
+  </Folder>
+  <Project Path="../TestSaver.Test/TestSaver.Test.csproj" />
+  <Project Path="TestSaver.API.csproj" />
+</Solution>
