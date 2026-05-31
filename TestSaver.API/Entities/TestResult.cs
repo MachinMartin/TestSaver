@@ -20,12 +20,14 @@ namespace TestSaver.API.Entities
         public string SuiteName { get; set; }
         [Required(ErrorMessage = "Missing Status")]
         public TestStatus Status { get; set; }
-        public int DurationMs { get; set; }
+        public long DurationMs { get; set; }
         public string? ErrorMessage { get; set; }
         // NOTE: ErrorMessage is optional at the API level, but Failed tests should always include it
         // If a Failed test arrives without an error message it should be saved with a default message to posterior analysis
         [Required(ErrorMessage = "Missing Date")]
         public DateTime ExecutedAt { get; set; }
+        public string DisplayDurationMs =>    
+        DurationMs > int.MaxValue ? "999+" : DurationMs.ToString();
     }
 
     public enum TestStatus
