@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 using TestSaver.API.Entities;
+using TestSaver.API.Services;
 
 namespace TestSaver.API.Controllers
 {
@@ -7,6 +9,13 @@ namespace TestSaver.API.Controllers
     [Route("api/[controller]")]
     public class TestResultsController : ControllerBase
     {
+        private readonly TestAnalysisService _analysisService;
+
+        public TestResultsController(TestAnalysisService analysisService)
+        {
+            _analysisService = analysisService;
+        }
+
         // Temporary in-memory storage for simplicity purposes
         // Next step would be to replace this with a proper database (Probably no relational)
         private static readonly List<TestResult> _testResults = new();
@@ -62,6 +71,25 @@ namespace TestSaver.API.Controllers
             return Ok(_testResults);
         }
 
+        [HttpPost("analyze")]
+        public async Task<IActionResult> Analyze([FromBody] AnalyzeRequest request)
+        {
+            if (!request.TestResultIds.Any())
+                return BadRequest("No test result IDs provided");
+
+            var results = _testResults
+                .Where(t => request.TestResultIds.Contains(t.Id))
+                .ToList();
+
+            if (!results.Any())
+                return NotFound("No matching test results found");
+
+            string json = JsonSerializer.Serialize(results);
+            var analysis = await _analysisService.AnalyzeAsync(json);
+
+
+            return Ok(new { analysis });
+        }
 
         // Only for testing purposes
         public static void ResetForTesting() => _testResults.Clear();

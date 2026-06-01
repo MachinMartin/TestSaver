@@ -1,3 +1,5 @@
+using TestSaver.API.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
@@ -9,7 +11,7 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
-
+builder.Services.AddScoped<TestAnalysisService>();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
