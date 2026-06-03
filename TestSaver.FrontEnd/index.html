@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TestSaver</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <p class="title">TestSaver</p>
+        <div class="controls">
+          <select id="filter">
+            <option value="">All states</option>
+            <option value="Passed">Passed</option>
+            <option value="Failed">Failed</option>
+            <option value="Skipped">Skipped</option>
+          </select>
+          <button class="btn" onclick="loadResults()">
+            <i class="ti ti-refresh" aria-hidden="true"></i> Sync
+          </button>
+          <button
+            class="btn btn-primary"
+            id="btn-analyze"
+            disabled
+            onclick="runAnalysis()"
+          >
+            <i class="ti ti-brain" aria-hidden="true"></i>
+            AI Analyze
+            <span
+              class="analyze-count"
+              id="analyze-count"
+              aria-live="polite"
+            ></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="port-note">
+        <i class="ti ti-plug" aria-hidden="true"></i>
+        API's Port:
+        <input
+          class="port-input"
+          type="number"
+          id="port"
+          value="7158"
+          onchange="loadResults()"
+        />
+      </div>
+
+      <div id="error" class="error-msg"></div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 4%">
+                <input
+                  type="checkbox"
+                  id="select-all"
+                  class="row-checkbox"
+                  title="Select all"
+                  onchange="toggleSelectAll(this)"
+                />
+              </th>
+              <th style="width: 21%">Test</th>
+              <th style="width: 17%">Suite</th>
+              <th style="width: 11%">State</th>
+              <th style="width: 10%">Duration</th>
+              <th style="width: 19%">Error message</th>
+              <th style="width: 18%">Date</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr>
+              <td colspan="7" class="empty">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AI Analysis Modal -->
+    <div class="modal-bg" id="analysis-modal">
+      <div class="modal modal-analysis">
+        <div class="modal-analysis-header">
+          <h3>AI Analysis</h3>
+          <button class="btn-icon" onclick="closeAnalysisModal()" title="Close">
+            <i class="ti ti-x"></i>
+          </button>
+        </div>
+
+        <!-- Loading -->
+        <div class="analysis-loading" id="analysis-loading">
+          <div class="loading-bar"><div class="loading-bar-inner"></div></div>
+          <span class="loading-label"
+            >Analyzing tests<span class="dots"></span
+          ></span>
+        </div>
+
+        <!-- Error -->
+        <div id="analysis-error" class="error-msg"></div>
+
+        <!-- Result -->
+        <div class="analysis-result" id="analysis-result">
+          <div class="result-toolbar">
+            <span class="section-label">Result</span>
+            <button class="btn btn-ghost btn-sm" onclick="copyResult()">
+              <i class="ti ti-copy"></i> Copy
+            </button>
+          </div>
+          <div class="result-content" id="result-content"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" onclick="closeAnalysisModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
