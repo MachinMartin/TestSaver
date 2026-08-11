@@ -13,6 +13,8 @@ builder.Services.AddCors(options =>
     });
 });
 builder.Services.AddScoped<TestAnalysisService>();
+builder.Services.AddScoped<TestResultService>();
+// Singleton: the in-memory store must outlive the request that wrote to it.
 builder.Services.AddSingleton<ITestResultRepository, InMemoryTestResultRepository>();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

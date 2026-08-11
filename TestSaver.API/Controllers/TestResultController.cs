@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
 using TestSaver.API.Entities;
 using TestSaver.API.Services;
 
@@ -9,129 +8,60 @@ namespace TestSaver.API.Controllers
     [Route("api/[controller]")]
     public class TestResultsController : ControllerBase
     {
-        private readonly TestAnalysisService _analysisService;
+        // The controller only translates HTTP <-> domain. Business rules and storage
+        // live in the service, which is the only layer that knows the repository.
+        private readonly TestResultService _testResultService;
 
-        public TestResultsController(TestAnalysisService analysisService)
-        {
-            _analysisService = analysisService;
+        public TestResultsController(TestResultService testResultService) {
+            _testResultService = testResultService;
         }
 
-        // Temporary in-memory storage for simplicity purposes
-        // Next step would be to replace this with a proper database (Probably no relational)
-        private static readonly List<TestResult> _testResults = new();
-
-        // TODO: Create a GetById endpoint
         [HttpGet("{id}")]
-        public IActionResult GetById(Guid id)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
         {
-            var result = _testResults.FirstOrDefault(t => t.Id == id);
+            var result = await _testResultService.GetByIdAsync(id, ct);
 
-            if (result is null)
-                return NotFound();
+            if (result is null) return NotFound();
 
             return Ok(result);
         }
 
         // Creates a new test result.
         [HttpPost]
-        public IActionResult Create(TestResult result)
+        public async Task<IActionResult> Create(TestResult result, CancellationToken ct)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            // If a Failed test arrives without an error message, assign a default value
-            // NOTE: this business rule belongs in a service layer (SRP)
-            // Left here for simplicity
-            if (result.Status == TestStatus.Failed && string.IsNullOrEmpty(result.ErrorMessage))
-                result.ErrorMessage = "No error message provided";
+            var created = await _testResultService.CreateAsync(result, ct);
 
-            _testResults.Add(result);
-
-            // TODO: Created() should point to the GET by ID to return the created Test.
-            // Before:
+            // TODO: Created() should point to the GET by ID to return the created Test
             // return Created("", result);
-            // After:
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
         // Retrieves all test results, optionally filtered by status.
         [HttpGet]
-        public IActionResult GetAll([FromQuery] TestStatus? status)
+        public async Task<IActionResult> GetAll([FromQuery] TestStatus? status, CancellationToken ct)
         {
             // TODO: No pagination yet — could be a problem at scale.
-            if (status.HasValue)
-            {
-                var filtered = _testResults
-                    .Where(t => t.Status == status.Value)
-                    .ToList();
+            var results = await _testResultService.GetAllAsync(status, ct);
 
-                return Ok(filtered);
-            }
-
-            return Ok(_testResults);
+            return Ok(results);
         }
 
-        // TODO: This endpoint is synchronous — the HTTP request stays open for as long as
-        // the AI provider takes to answer (no explicit timeout; HttpClient defaults to 100s).
-        // Problems: the caller hangs, a reverse proxy in front will likely cut at 30-60s and
-        // return a 504 while we keep waiting, and N concurrent analyses hold N open requests.
-        //
-        // Planned fix — accept the work and answer immediately (202 Accepted + polling):
-        //
-        //   [HttpPost("analyze")]
-        //   public IActionResult Analyze([FromBody] AnalyzeRequest request)
-        //   {
-        //       validate request (same checks as below)
-        //       var job = new AnalysisJob { Id = Guid.NewGuid(), Status = Pending };
-        //       _jobs.Save(job);                       // job store (in-memory for now)
-        //       _queue.Enqueue(job.Id);                // hand off to the background worker
-        //       return Accepted(new { jobId = job.Id });   // 202, returns in milliseconds
-        //   }
-        //
-        //   [HttpGet("analyze/{jobId}")]
-        //   public IActionResult GetAnalysis(Guid jobId)
-        //   {
-        //       job not found        -> 404
-        //       job.Status == Pending -> 200 { status: "Pending" }   // client polls again
-        //       job.Status == Failed  -> 200 { status: "Failed", error: job.Error }
-        //       job.Status == Done    -> 200 { status: "Done", analysis: job.Analysis }
-        //   }
-        //
-        //   // BackgroundService (IHostedService) registered in Program.cs
-        //   while (!stoppingToken.IsCancellationRequested)
-        //   {
-        //       var jobId = await _queue.DequeueAsync(stoppingToken);
-        //       try   { job.Analysis = await _analysisService.AnalyzeAsync(...); job.Status = Done; }
-        //       catch { job.Status = Failed; job.Error = "..."; log it }   // never let it crash the worker
-        //   }
-        //
-        // In production the queue would be a real broker (RabbitMQ / Azure Service Bus) so
-        // queued work survives a restart, and the job store would be the database.
-        //
-        // Cheaper interim step if the async job is too much: keep it synchronous but pass a
-        // CancellationTokenSource(20s) into AnalyzeAsync and return 504 on TaskCanceledException.
-
         [HttpPost("analyze")]
-        public async Task<IActionResult> Analyze([FromBody] AnalyzeRequest request)
+        public async Task<IActionResult> Analyze([FromBody] AnalyzeRequest request, CancellationToken ct)
         {
             if (!request.TestResultIds.Any())
                 return BadRequest("No test result IDs provided");
 
-            var results = _testResults
-                .Where(t => request.TestResultIds.Contains(t.Id))
-                .ToList();
+            var analysis = await _testResultService.AnalyzeAsync(request.TestResultIds, ct);
 
-            if (!results.Any())
+            if (analysis is null)
                 return NotFound("No matching test results found");
-
-            string json = JsonSerializer.Serialize(results);
-            var analysis = await _analysisService.AnalyzeAsync(json);
-
 
             return Ok(new { analysis });
         }
-
-        // Only for testing purposes
-        public static void ResetForTesting() => _testResults.Clear();
     }
 }
