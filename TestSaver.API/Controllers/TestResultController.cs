@@ -71,6 +71,46 @@ namespace TestSaver.API.Controllers
             return Ok(_testResults);
         }
 
+        // TODO: This endpoint is synchronous — the HTTP request stays open for as long as
+        // the AI provider takes to answer (no explicit timeout; HttpClient defaults to 100s).
+        // Problems: the caller hangs, a reverse proxy in front will likely cut at 30-60s and
+        // return a 504 while we keep waiting, and N concurrent analyses hold N open requests.
+        //
+        // Planned fix — accept the work and answer immediately (202 Accepted + polling):
+        //
+        //   [HttpPost("analyze")]
+        //   public IActionResult Analyze([FromBody] AnalyzeRequest request)
+        //   {
+        //       validate request (same checks as below)
+        //       var job = new AnalysisJob { Id = Guid.NewGuid(), Status = Pending };
+        //       _jobs.Save(job);                       // job store (in-memory for now)
+        //       _queue.Enqueue(job.Id);                // hand off to the background worker
+        //       return Accepted(new { jobId = job.Id });   // 202, returns in milliseconds
+        //   }
+        //
+        //   [HttpGet("analyze/{jobId}")]
+        //   public IActionResult GetAnalysis(Guid jobId)
+        //   {
+        //       job not found        -> 404
+        //       job.Status == Pending -> 200 { status: "Pending" }   // client polls again
+        //       job.Status == Failed  -> 200 { status: "Failed", error: job.Error }
+        //       job.Status == Done    -> 200 { status: "Done", analysis: job.Analysis }
+        //   }
+        //
+        //   // BackgroundService (IHostedService) registered in Program.cs
+        //   while (!stoppingToken.IsCancellationRequested)
+        //   {
+        //       var jobId = await _queue.DequeueAsync(stoppingToken);
+        //       try   { job.Analysis = await _analysisService.AnalyzeAsync(...); job.Status = Done; }
+        //       catch { job.Status = Failed; job.Error = "..."; log it }   // never let it crash the worker
+        //   }
+        //
+        // In production the queue would be a real broker (RabbitMQ / Azure Service Bus) so
+        // queued work survives a restart, and the job store would be the database.
+        //
+        // Cheaper interim step if the async job is too much: keep it synchronous but pass a
+        // CancellationTokenSource(20s) into AnalyzeAsync and return 504 on TaskCanceledException.
+
         [HttpPost("analyze")]
         public async Task<IActionResult> Analyze([FromBody] AnalyzeRequest request)
         {

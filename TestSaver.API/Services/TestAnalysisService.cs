@@ -9,7 +9,7 @@ namespace TestSaver.API.Services
         private readonly string _apiKey;
         public TestAnalysisService(IConfiguration config)
         {
-            _apiKey = config["Groq"];
+            _apiKey = config["Groq:ApiKey"] ?? throw new Exception("Missing Groq:ApiKey");
         }
 
         private readonly HttpClient _http = new();
@@ -52,7 +52,6 @@ namespace TestSaver.API.Services
 
             var req = new HttpRequestMessage(HttpMethod.Post, ApiUrl);
             req.Headers.Add("Authorization", "Bearer " + _apiKey);
-            req.Headers.Add("anthropic-version", "2023-06-01");
             req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 
             var res = await _http.SendAsync(req);
